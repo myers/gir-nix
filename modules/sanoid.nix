@@ -139,6 +139,11 @@ in
       "rpool/srv/vaultwarden".use_template = production;
       "rpool/srv/winshiphouse".use_template = production;
       "rpool/srv/vikunja-mcp".use_template = production;
+      # vikunja.monoloco.net SQLite DB, moved here from bank10/srv/vikunja on
+      # 2026-11-05 (~/p/gir/logs/migrate-vikunja-to-nvme.sh). bank10/srv/vikunja
+      # was never listed, so it had no Sanoid snapshots; @pre-2.8.0 and
+      # @mig-nvme came over with the send -R.
+      "rpool/srv/vikunja".use_template = production;
       "rpool/srv/actual-mcp-cottage".use_template = production;
 
       # Jellyfin's config and SQLite database, moved here from bank7 on

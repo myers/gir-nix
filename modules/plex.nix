@@ -1,13 +1,13 @@
-# gir: Plex Media Server, bare metal, pinned to the host's exact build.
+# gir: Plex Media Server, bare metal, pinned by overlay to an exact build.
 #
-# Ticket 05 ("keep natively, overlay-pinned to 1.43.4.10903"), ticket 24
-# module 6, ticket 07 (the state dataset).
+# Ticket 05 ("keep natively, overlay-pinned"; the first pin was 1.43.4.10903,
+# the build the Ubuntu install ran), ticket 24 module 6, ticket 07 (the state
+# dataset).
 #
 # Why the overlay exists (ticket 05, finding 2): nixpkgs at the pinned revision
-# ships plexRaw 1.43.3.10861-07dfddaeb, while gir runs
-# 1.43.4.10903-e5521bd8c (`dpkg -l plexmediaserver`, 2026-09-19). Taking the
-# nixpkgs default is a **downgrade**, and Plex's database does not go that
-# direction. `pkgs.plex.override { version = ...; }` does not exist: plexRaw is
+# ships plexRaw 1.43.3.10861-07dfddaeb (still true at 7dcdd87, 2026-11-16),
+# older than what gir runs. Taking the nixpkgs default is a **downgrade**, and
+# Plex's database does not go that direction. `pkgs.plex.override { version = ...; }` does not exist: plexRaw is
 # a `stdenv.mkDerivation rec` whose `src` interpolates its own `version`, so
 # overriding only one of them silently fetches the old .deb. Both are set here
 # via overrideAttrs, on plexRaw -- the `plex` FHS userenv and the NixOS module
@@ -20,16 +20,18 @@
 }:
 
 let
-  # Exactly what dpkg reports on the host today:
-  #   ii  plexmediaserver  1.43.4.10903-e5521bd8c  amd64
-  version = "1.43.4.10903-e5521bd8c";
+  # The latest public release per https://plex.tv/api/downloads/5.json on
+  # 2026-11-16. Upgraded from 1.43.4.10903-e5521bd8c, the build carried over
+  # from the Ubuntu install. To upgrade again: change `version` and `hash`
+  # together, never to a version older than the one running.
+  version = "1.43.5.11079-b3b13e506";
 
-  # Fetched and verified on 2026-09-19 with
+  # Fetched and verified on 2026-11-16 with
   #   nix store prefetch-file --hash-type sha256 \
-  #     https://downloads.plex.tv/plex-media-server-new/1.43.4.10903-e5521bd8c/debian/plexmediaserver_1.43.4.10903-e5521bd8c_amd64.deb
+  #     https://downloads.plex.tv/plex-media-server-new/1.43.5.11079-b3b13e506/debian/plexmediaserver_1.43.5.11079-b3b13e506_amd64.deb
   # and cross-checked with `dpkg-deb -f <store path> Package Version Architecture`
-  # -> plexmediaserver / 1.43.4.10903-e5521bd8c / amd64.
-  hash = "sha256-b2ocgzbXeeHyAVGmk0NJiEutb2pmsYorGJuW5Vw7Pts=";
+  # -> plexmediaserver / 1.43.5.11079-b3b13e506 / amd64.
+  hash = "sha256-dOmnHJfgbW6SXMQ5gnkUH9g47p30RvkOdpYU+iyHogY=";
 
   # The ZFS dataset `rpool/srv/plexmediaserver`, mounted here and shared with
   # the Ubuntu install unchanged (ticket 07 manifest). Fail-closed wiring hangs
@@ -66,7 +68,7 @@ in
 
   # Plex is unfree (`lib.licenses.unfree`), so evaluation fails outright without
   # this -- verified: `error: Refusing to evaluate package
-  # 'plexmediaserver-1.43.4.10903-e5521bd8c' ... because it has an unfree
+  # 'plexmediaserver-<version>' ... because it has an unfree
   # license`. Scoped to Plex rather than a blanket `allowUnfree = true`. If
   # another module ever needs an unfree package, this predicate has to grow a
   # name rather than being defined twice -- two definitions of a function-valued

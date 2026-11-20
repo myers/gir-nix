@@ -146,6 +146,19 @@ in
       "rpool/srv/vikunja".use_template = production;
       "rpool/srv/actual-mcp-cottage".use_template = production;
 
+      # quench's SQLite DB (the gt merge queue), hostPath-mounted into its pod
+      # at /data. Its WAL files share the directory, so an atomic dataset
+      # snapshot is crash-consistent for SQLite. Chosen 2026-11-20 instead of
+      # a backup CronJob in fluxing. The dataset had no snapshots before.
+      # Production plus 72 hourlies (about three days), set on the entry
+      # rather than as a new template: syncoid.nix asserts that every push
+      # source uses exactly `production`, and this is pushed. The hourlies
+      # reach r2d2 too (--delete-target-snapshots mirrors this pruning there).
+      "bank10/srv/quench" = {
+        use_template = production;
+        hourly = 72;
+      };
+
       # Jellyfin's config and SQLite database, moved here from bank7 on
       # 2026-09-29. It had no snapshots before; the pre-move copies were
       # cleaned up the same day, so these are the only history.

@@ -16,6 +16,7 @@
 #         repos. Ticket 01 dropped this dataset as dead; gt.monoloco.net has
 #         lived on it since (bank10/srv/gitea until the move). r2d2's old mmm/backups/gir/gitea stays a 2022
 #         archive, untouched. gt's database is in postgresql, pushed above.)
+#   push  bank10/srv/quench     -> r2d2 mmm/backups/gir/quench    (quench's SQLite DB, 2026-11-20)
 #   pull  r2d2 mmm/music        -> bank7/music/r2d2  (the one pull; 450k cap,
 #         as the cron had it)
 #
@@ -99,6 +100,9 @@ in
       postgresql = push "rpool/srv/postgresql" "postgresql";
       forgejo = push "bank9/archive/forgejo" "forgejo";
       gt = push "rpool/srv/gitea" "gt";
+      # quench's SQLite DB (sanoid.nix), added 2026-11-20. Small; the first
+      # run is a full send that creates the target under mmm/backups.
+      quench = push "bank10/srv/quench" "quench";
 
       music = {
         source = "${r2d2}:mmm/music";

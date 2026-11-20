@@ -87,5 +87,17 @@ in
     # (the wrapper died with "exec: woodpecker-cli: not found" and was run through
     # `nix shell`). nixpkgs 3.18.0 is a patch behind the server; same minor.
     woodpecker-cli
+    # a C toolchain on PATH (added 2026-11-17). Until now the host had no `cc` at
+    # all, so anything that links natively -- `cargo install` (gtx was built inside
+    # `nix shell` for that reason), a pip wheel with a C extension, a one-file test
+    # program -- failed with "linker `cc` not found". gcc here is the wrapped
+    # compiler (cc, gcc, g++, cpp); binutils adds ld, ar, nm, objdump, readelf.
+    # This covers libc-only builds. A build that needs other libraries' headers
+    # still wants `nix shell`/`nix develop`: system packages do not put dev outputs
+    # where the wrapper or pkg-config look.
+    gcc
+    binutils
+    gnumake
+    pkg-config
   ];
 }

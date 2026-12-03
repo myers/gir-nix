@@ -35,9 +35,9 @@ a decision is recorded.
 - **ZFS module parameters go in `boot.extraModprobeConfig`** (`sysctl.nix`). They
   are read at module load inside the initrd, so they take effect after a reboot.
   That file explains why they are not sysctls or `boot.kernelParams`.
-- **k3s is pinned twice:** by the `nixpkgs-k3s-1344` input and by
-  `hosts/gir/k3s-guard.nix`. Bumping nixpkgs leaves k3s alone. A k3s upgrade is a
-  separate, deliberate change.
+- **k3s is pinned to a minor:** `services.k3s.package = pkgs.k3s_1_36` in
+  `hosts/gir/configuration.nix`, enforced by `hosts/gir/k3s-guard.nix`. A nixpkgs bump
+  moves the k3s patch level only. A move to another minor is a separate, deliberate hop.
 - **The rpool PNY NVMe drives are exempt from smartd self-tests**
   (`monitoring.nix`). A self-test hangs both drives until AC power is removed.
   Keep new smartd or maintenance schedules off them.

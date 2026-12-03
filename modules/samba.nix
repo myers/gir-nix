@@ -309,12 +309,15 @@ in
 
   services.avahi = {
     enable = true;
-    # `publish.*` is off by default in nixpkgs (ticket 05 flagged exactly this).
-    publish = {
-      enable = true;
-      userServices = true;
-      addresses = true;
-      workstation = true;
+    # Publishing is off by default in nixpkgs (ticket 05 flagged exactly this).
+    # NixOS 26.11 replaced `publish.{enable,userServices,addresses,workstation}`
+    # with these `settings.publish` keys; the generated avahi-daemon.conf is
+    # byte-identical to the old options' (issue nixos-26-11-upgrade, 2026-12-03).
+    settings.publish = {
+      disable-publishing = false;
+      disable-user-service-publishing = false;
+      publish-addresses = true;
+      publish-workstation = true;
     };
     # Resolve .local from this host too; Ubuntu has nss-mdns installed.
     nssmdns4 = true;

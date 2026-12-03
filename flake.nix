@@ -2,9 +2,10 @@
   description = "gir: NixOS host configuration (Ubuntu → NixOS migration)";
 
   inputs = {
-    # nixos-26.05 channel head, 2026-09-14 (ticket 02). Pin the channel branch,
-    # not release-26.05, which is not necessarily built.
-    nixpkgs.url = "github:NixOS/nixpkgs/7dcdd87373d72e7a2173e4db02e20d3d7f495cfd";
+    # nixos-26.11 channel head, 2026-12-02 (issue nixos-26-11-upgrade; was 26.05
+    # 7dcdd87). Pin the channel branch, not release-26.11, which is not necessarily
+    # built. The full channel, not -small: the user's choice, 2026-12-03.
+    nixpkgs.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7";
   };
 
   outputs = { self, nixpkgs, ... }:

@@ -10,7 +10,7 @@ result of that migration and is now the host's source of truth.
 
 | Path | What it holds |
 |---|---|
-| `flake.nix` | Inputs (nixpkgs pinned to a 26.05 channel head, plus a second pin for k3s), the `gir` system and its VM checks |
+| `flake.nix` | Inputs (nixpkgs pinned to a 26.11 channel head), the `gir` system and its VM checks |
 | `hosts/gir/configuration.nix` | Boot, pools, kernel/ZFS pairing, and the list of modules |
 | `hosts/gir/k3s-guard.nix` | Refuses to build a config that would upgrade, re-key or convert the live k3s cluster |
 | `modules/*.nix` | One area per module: `storage`, `users`, `networking`, `ssh`, `monitoring`, `kdump`, `netconsole`, `sysctl`, `postgresql`, … Each file opens with a header saying what it owns and why |

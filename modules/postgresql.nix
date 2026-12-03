@@ -14,6 +14,12 @@
 #
 #   postgresql_18.version                       = 18.6   (matches the host)
 #   postgresql18Packages.pgvector.version       = 0.8.2  (matches immich_v2's installed 0.8.2)
+#
+# NixOS 26.11 (ddb397f, 2026-12-02; issue nixos-26-11-upgrade): postgresql_18 18.7,
+# pgvector 0.8.7, vectorchord still 1.1.1. The pgvector bump is deliberate: after the
+# first boot on 26.11 run `ALTER EXTENSION vector UPDATE;` in immich_v2, then `\dx`
+# must show vector 0.8.7. Take a snapshot of the postgres dataset first: once the
+# catalog is at 0.8.7, booting back into 26.05 puts the 0.8.2 library under it.
 #   postgresql18Packages.vectorchord.version    = 1.1.1  (matches immich_v2's installed vchord 1.1.1)
 #
 # The attribute is `vectorchord`; the SQL extension it installs is named
@@ -247,8 +253,8 @@ in
       message = "gir: services.postgresql.package must be postgresql_18; the module default is 17 at stateVersion 26.05.";
     }
     {
-      assertion = pkgs.postgresql18Packages.pgvector.version == "0.8.2";
-      message = "gir: pgvector must be 0.8.2 to match immich_v2's installed extension (got ${pkgs.postgresql18Packages.pgvector.version}).";
+      assertion = pkgs.postgresql18Packages.pgvector.version == "0.8.7";
+      message = "gir: pgvector must be 0.8.7, the version immich_v2's extension is updated to after the 26.11 boot (got ${pkgs.postgresql18Packages.pgvector.version}).";
     }
     {
       assertion = pkgs.postgresql18Packages.vectorchord.version == "1.1.1";

@@ -135,10 +135,10 @@ in
       # (iss ubuntu-only-datasets-on-rpool), so this was snapshotting a dead copy.
       "rpool/srv/k3s-nixos".use_template = production;
 
-      # The four /srv services that moved out of Ubuntu's root dataset.
+      # The /srv services that moved out of Ubuntu's root dataset (a fourth,
+      # retired 2026-12-03, was dropped with its dataset: fluxing#181).
       "rpool/srv/vaultwarden".use_template = production;
       "rpool/srv/winshiphouse".use_template = production;
-      "rpool/srv/vikunja-mcp".use_template = production;
       # vikunja.monoloco.net SQLite DB, moved here from bank10/srv/vikunja on
       # 2026-11-05 (~/p/gir/logs/migrate-vikunja-to-nvme.sh). bank10/srv/vikunja
       # was never listed, so it had no Sanoid snapshots; @pre-2.8.0 and

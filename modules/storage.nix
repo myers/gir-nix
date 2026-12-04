@@ -131,11 +131,6 @@ in
       fsType = "zfs";
       options = zfsOpts;
     };
-    "/srv/vikunja-mcp" = {
-      device = "rpool/srv/vikunja-mcp";
-      fsType = "zfs";
-      options = zfsOpts;
-    };
     "/srv/actual-mcp-cottage" = {
       device = "rpool/srv/actual-mcp-cottage";
       fsType = "zfs";
@@ -357,7 +352,6 @@ in
           # "/srv/dropbox"  # unmounted 2026-09-29, see fileSystems above
           "/srv/vaultwarden"
           "/srv/winshiphouse"
-          "/srv/vikunja-mcp"
           "/srv/actual-mcp-cottage"
         ];
         # Ticket 07: the other ~113 hostPath datasets are covered by Window A's

@@ -263,6 +263,14 @@
       #
       # No other jail is defined, deliberately: Ubuntu runs exactly one.
       sshd.enabled = true;
+
+      # System journal only (journalflags=4 = SYSTEM_ONLY), which is where sshd logs.
+      # fail2ban 1.1.0 defaulted to this. 1.1.1 (NixOS 26.11) defaults to LOCAL_ONLY
+      # and opens system.journal plus every user-*.journal. On 2026-12-07 gir had 1315
+      # of those, nearly all for user-namespace UIDs >= 65536, against the unit's soft
+      # NOFILE of 1024. The jail failed with OSError 24 "Too many open files" on the
+      # first 26.11 boot (issue nixos-26-11-upgrade).
+      sshd.settings.backend = "systemd[journalflags=4]";
     };
   };
 

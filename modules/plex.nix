@@ -119,6 +119,16 @@ in
     # on top of an unmounted rpool/srv/plexmediaserver and Plex registers itself
     # as a new server -- the exact failure the mount guard exists to prevent.
     unitConfig.RequiresMountsFor = [ stateDir ];
+
+    # fluxing#186: the module sets PLEX_MEDIA_SERVER_USE_SYSLOG=true, so Plex
+    # sends every log line to /dev/log, and with its debug logging on (a
+    # Preferences.xml setting, not ours) that was ~1,200 lines a minute of
+    # priority-7 Request/Completed/Activity lines -- 95% of the journal on
+    # 2026-12-08, evicting kernel messages within hours of boot. journald
+    # applies LogLevelMax to every transport the unit's processes use, syslog
+    # included, so debug lines stop here whatever the Plex prefs say. Plex's
+    # own files under Library/Logs/ still get everything.
+    serviceConfig.LogLevelMax = "info";
   };
 
   assertions = [

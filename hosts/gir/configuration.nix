@@ -211,6 +211,16 @@
     serviceConfig.RestartSec = lib.mkForce "15s";
     startLimitIntervalSec = 300;
     startLimitBurst = 10;
+
+    # 2026-12-10 (~/p/gir/2026-12-10-log-review/README.md): the kubelet logs
+    # "Eviction manager: no observation found for eviction signal"
+    # signal="containerfs.inodesFree" twice per eviction pass, ~17k lines a day,
+    # at Info so no -v level silences it. UpdateContainerFsThresholds always
+    # derives a containerfs.inodesFree threshold; with no inode threshold
+    # configured (k3s sets only imagefs/nodefs.available 5%) it is a zero value
+    # that can never fire. The ZFS-backed image fs reports no inode counts, so the
+    # lookup misses on every pass. Dropping the line here changes no eviction.
+    serviceConfig.LogFilterPatterns = "~no observation found for eviction signal";
   };
 
   # Window B (ticket 23) boots this entry FIRST: everything that can write to a shared

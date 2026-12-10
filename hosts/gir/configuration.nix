@@ -12,6 +12,7 @@
     ../../modules/basic.nix
     ../../modules/postgresql.nix
     ../../modules/plex.nix
+    ../../modules/journald.nix
     ../../modules/netconsole.nix
     ../../modules/kdump.nix
     ../../modules/ipmievd.nix

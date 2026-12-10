@@ -129,6 +129,17 @@ in
     # included, so debug lines stop here whatever the Plex prefs say. Plex's
     # own files under Library/Logs/ still get everything.
     serviceConfig.LogLevelMax = "info";
+
+    # The nixpkgs module (copied from Plex's RPM unit) stops Plex with SIGQUIT.
+    # Plex dumps core on QUIT, so every stop or switch ended "code=dumped,
+    # status=3/QUIT", "Failed with result 'core-dump'", with a core left in
+    # systemd-coredump. systemd treats a dumped exit as unclean whatever
+    # SuccessExitStatus says. Plex logs "Shutting down with signal N" from a
+    # general handler, so TERM should get the same clean shutdown; if it ever
+    # hangs, the default TimeoutStopSec (90 s) still ends in SIGKILL.
+    # Verify after the switch: journal shows "Shutting down with signal 15"
+    # and no core-dump result. (~/p/gir/2026-12-10-log-review/README.md)
+    serviceConfig.KillSignal = lib.mkForce "SIGTERM";
   };
 
   assertions = [

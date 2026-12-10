@@ -167,6 +167,26 @@
         # Read only at kubelet start: `systemctl restart k3s` after a switch
         # (KillMode=process, pods keep running).
         - "system-reserved=memory=48Gi"
+      # Leader election, 2026-12-10 (iss k3s-lease-tolerance, ~/p/gir/2026-08-10-gir-
+      # lockups/2026-12-10-io-pauses/). The defaults (lease 15s, renew 10s, retry 2s)
+      # make a controller give up after 10 s of failed lease writes. The kine/sqlite
+      # datastore on rpool stalls 10-30 s while rpool writes out 0.5-1.7 GB txgs at
+      # ~100 MB/s; at 00:31:28 on 12-10 that took k3s down (inactive, restarted 26 s
+      # later), with every controller pod. A single node has nobody to fail over to,
+      # so a long lease costs nothing. 60/40/5 rides out the worst stall measured
+      # (30.3 s on 12-08). It does not fix the stalls: moving kine off rpool does.
+      kube-controller-manager-arg:
+        - leader-elect-lease-duration=60s
+        - leader-elect-renew-deadline=40s
+        - leader-elect-retry-period=5s
+      kube-scheduler-arg:
+        - leader-elect-lease-duration=60s
+        - leader-elect-renew-deadline=40s
+        - leader-elect-retry-period=5s
+      kube-cloud-controller-manager-arg:
+        - leader-elect-lease-duration=60s
+        - leader-elect-renew-deadline=40s
+        - leader-elect-retry-period=5s
       kube-apiserver-arg:
         - audit-policy-file=/etc/rancher/k3s/audit-policy.yaml
         - audit-log-path=/var/log/k3s-audit.log

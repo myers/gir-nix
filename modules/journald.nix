@@ -28,11 +28,19 @@
 # reported size. On 2026-12-10 the journal took ~20k entries/h (~8 MB/h
 # apparent; Plex debug 78% of lines until plex.nix's LogLevelMax lands), which
 # 4G holds for weeks.
+#
+# Retention (Myers, 2026-12-10): keep a month, oldest deleted first. With
+# SplitMode=none, vacuum removes the oldest archives first; MaxRetentionSec
+# drops anything past a month. SystemMaxUse is raised to 20G so a month fits
+# with the coredump records merged in (~12G apparent over 2026-10-23..12-10,
+# lz4 ~5x on rpool/nixos/log, 427G free there); the size cap is a backstop,
+# the month is the intended limit.
 { ... }:
 
 {
   services.journald.settings.Journal = {
     SplitMode = "none";
-    SystemMaxUse = "4G";
+    SystemMaxUse = "20G";
+    MaxRetentionSec = "1month";
   };
 }

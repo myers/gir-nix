@@ -92,6 +92,22 @@ in
       options = zfsOpts;
     };
 
+    # kubelet's root dir, moved off rpool/nixos/root to vmpool 2026-12-10
+    # (~/p/gir/2026-12-10-kubelet-to-vmpool/). It holds every pod's emptyDir, which
+    # means drawbar CI's 50Gi /workspace: rpool/nixos/root took 10.8 TB of writes
+    # (2.5 TB of it sync) in the 3.2 days after the 12-07 boot, onto rpool's PNY
+    # NVMe mirror at 72% wear, and slow rpool txg syncs stalled the k3s datastore
+    # (iss io-pauses, k3s-lease-tolerance). vmpool is a single Samsung 990 PRO:
+    # acceptable because everything here is regenerated when pods restart.
+    # Dataset: canmount=noauto (so gir-zfs-mount-all never picks it up),
+    # mountpoint=/var/lib/kubelet, quota=400G, sync=disabled (scratch only),
+    # compression=lz4, atime=off. Created by the window script, not here.
+    "/var/lib/kubelet" = {
+      device = "vmpool/srv/kubelet";
+      fsType = "zfs";
+      options = zfsOpts;
+    };
+
     # The one dataset that stays `mountpoint=legacy` (ticket 07). It keeps
     # `xattr=sa` + `acltype=posixacl` as dataset properties — k3s validates the
     # overlayfs-on-ZFS snapshotter at startup.
@@ -349,6 +365,7 @@ in
         unitConfig.RequiresMountsFor = [
           "/var/lib/rancher/k3s"
           "/var/lib/rancher/k3s/agent/containerd"
+          "/var/lib/kubelet"
           # "/srv/dropbox"  # unmounted 2026-09-29, see fileSystems above
           "/srv/vaultwarden"
           "/srv/winshiphouse"

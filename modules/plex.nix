@@ -140,6 +140,13 @@ in
     # Verify after the switch: journal shows "Shutting down with signal 15"
     # and no core-dump result. (~/p/gir/2026-12-10-log-review/README.md)
     serviceConfig.KillSignal = lib.mkForce "SIGTERM";
+    # Tested 2026-12-10 11:44: on TERM the main process shut down in ~1 s, but
+    # its two "Plex Script Host" plugin helpers ignore TERM, so the default
+    # KillMode=control-group waited the full 90 s, SIGKILLed them and logged
+    # "Failed with result 'timeout'". mixed sends TERM to the main process only
+    # and SIGKILLs whatever is left in the cgroup once it has exited, instead
+    # of waiting on the helpers.
+    serviceConfig.KillMode = "mixed";
   };
 
   assertions = [

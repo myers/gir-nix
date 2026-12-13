@@ -248,5 +248,19 @@
     # scales the read/write interrupt taskqs. Read at pool import: needs a
     # reboot. See ~/p/gir/2026-10-04-gir-reclaim-deadlock/README.md.
     options zfs zio_taskq_batch_pct=25
+
+    # Autotrim, delayed and throttled. rpool (the worn PNY mirror, the only pool
+    # with autotrim=on) stalls fsync while discards share the queue with CI write
+    # bursts. Set live on 2026-12-12 09:30 and measured over 20 h each side:
+    # pauses >=1 s went from 0.7/h to 0.2/h, txg syncs >5 s from 5.8/h to
+    # 1.4/h, discard traffic from 87 to 19 GB/h, with 26% more writes. See
+    # ~/p/gir/2026-08-10-gir-lockups/2026-12-10-io-pauses/README.md.
+    #   txg_batch 32 -> 1024: trim freed space once per 1024 txgs, not 32.
+    #   vdev_trim_max_active 2 -> 1: one discard in flight per leaf vdev.
+    #   trim_extent_bytes_min 32K -> 1M: skip small frees; the weekly
+    #     `zpool trim` (zfs-maintenance.nix) picks those up.
+    options zfs zfs_trim_txg_batch=1024
+    options zfs zfs_vdev_trim_max_active=1
+    options zfs zfs_trim_extent_bytes_min=1048576
   '';
 }

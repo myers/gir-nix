@@ -26,12 +26,9 @@
 # on the live host, read 2026-09-19.
 #
 # Difference from Ubuntu worth knowing: Ubuntu runs sanoid as root from
-# sanoid.timer. The NixOS module runs it as a DynamicUser and delegates
-# `snapshot,mount,destroy` per dataset with `zfs allow` in ExecStartPre (and
-# `zfs unallow` in ExecStopPost). Every dataset named below must therefore
-# EXIST when the unit starts, or `zfs allow` fails and the whole run fails.
-# All of them exist on the live host today except `rpool/nixos/{root,log}`,
-# which the NixOS install creates before this unit can ever run.
+# sanoid.timer. The NixOS module runs it as a DynamicUser and wraps EVERY run
+# in `zfs allow` (ExecStartPre) and `zfs unallow` (ExecStopPost) on each
+# dataset. This file replaces that; see "Delegation, granted once" below.
 { config, lib, ... }:
 
 let
@@ -176,6 +173,69 @@ in
       # NUT state. `rpool/srv/nut-state` is canmount=off, a container, "n".
       "rpool/srv/nut-state/notify".use_template = production;
       "rpool/srv/nut-state/events-repair".use_template = production;
+    };
+  };
+
+  ##########################################################################
+  ## Delegation, granted once.
+  ##
+  ## The module's per-run dance is there because a DynamicUser's UID is not
+  ## guaranteed stable: a grant left on it could pass `destroy` to whatever
+  ## unit gets that UID next. The cost here: 29 allow + 29 unallow, each a
+  ## sync task that waits for a txg, every 15 minutes. Behind a scrub start
+  ## they stall: on 2026-12-13 03:00 the unallows outlived the 90 s stop
+  ## timeout and the unit failed; on 2026-10-05 a `zfs allow` behind a bank10
+  ## scrub tripped hung_task (~/p/gir/2026-08-10-gir-lockups).
+  ##
+  ## So: a static system user (its UID kept stable by /var/lib/nixos/uid-map)
+  ## and a oneshot that grants at boot, and again on any switch that changes
+  ## the dataset list. Same permissions and same Local+Descendent scope as the
+  ## module's grants. A dataset dropped from the list keeps its grant until
+  ## `zfs unallow sanoid <ds>` by hand.
+  ##
+  ## sanoid-allow is Wanted, not Required: if one grant fails (a pool not
+  ## imported), sanoid still runs for the rest and fails only on that dataset.
+  ##########################################################################
+  users.users.sanoid = {
+    isSystemUser = true;
+    group = "sanoid";
+  };
+  users.groups.sanoid = { };
+
+  systemd.services.sanoid-allow = {
+    description = "Delegate ZFS snapshot permissions to the sanoid user";
+    after = [ "zfs.target" ];
+    before = [ "sanoid.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    # The booted system's zfs, as the module does, for the kernel module's API.
+    script = ''
+      rc=0
+      for ds in ${lib.escapeShellArgs (lib.attrNames config.services.sanoid.datasets)}; do
+        /run/booted-system/sw/bin/zfs allow sanoid snapshot,mount,destroy "$ds" \
+          || { echo "zfs allow failed on $ds" >&2; rc=1; }
+      done
+      exit $rc
+    '';
+  };
+
+  systemd.services.sanoid = {
+    wants = [ "sanoid-allow.service" ];
+    after = [ "sanoid-allow.service" ];
+    serviceConfig = {
+      DynamicUser = lib.mkForce false;
+      ExecStartPre = lib.mkForce [ ];
+      ExecStopPost = lib.mkForce [ ];
+      # What DynamicUser=true implied, kept explicitly.
+      ProtectSystem = "strict";
+      ProtectHome = "read-only";
+      PrivateTmp = true;
+      RemoveIPC = true;
+      NoNewPrivileges = true;
+      RestrictSUIDSGID = true;
     };
   };
 

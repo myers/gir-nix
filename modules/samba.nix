@@ -48,6 +48,20 @@ let
     "192.168.42.0/24"
     "192.168.2.0/24"
     "127.0.0.1"
+    # Added 2026-12-17 for the home<->office site-to-site WireGuard
+    # (tessier-ashpool Gitea #23, milestone "site-to-site wireguard"). The
+    # routers route these, they do not NAT them, so Samba sees the real source:
+    #   10.10.10.0/24  home road VPN (misfit wg0). Ubuntu had it from a
+    #                  2026-06-04 hand fix, but only in the overridden first
+    #                  [global] (see the header), so this port dropped it and
+    #                  Samba over the home road VPN was rejected until now.
+    #   10.1.10.0/24   office LAN, over the site tunnel.
+    #   10.1.40.0/24   office road VPN (trouble wg0), via the site tunnel.
+    # The cross-site reach policy on misfit is the real gate; this list only
+    # stops rejecting the sources that policy already admits.
+    "10.10.10.0/24"
+    "10.1.10.0/24"
+    "10.1.40.0/24"
   ];
 
   # The four Time Machine shares are identical apart from their path.

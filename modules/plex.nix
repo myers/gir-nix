@@ -149,6 +149,60 @@ in
     serviceConfig.KillMode = "mixed";
   };
 
+  # `systemctl start plex-refresh@<section>` (1 = TV Shows, 2 = Movies) rescans
+  # one library section, waits for the scan to finish, then empties that
+  # section's trash, so files deleted outside Plex drop out. Plex has no scoped
+  # tokens: any token that can scan is the owner's full account token. So the
+  # token stays in Preferences.xml, which only the plex user can read, and the
+  # unit runs as plex. The polkit rule below lets myers (and agents running as
+  # myers) start these units, and only these, with no password.
+  # (~/p/gir/2026-12-16-tv-unwatched/README.md)
+  systemd.services."plex-refresh@" = {
+    description = "Plex: rescan library section %i and empty its trash";
+    after = [ "plex.service" ];
+    path = [ pkgs.curl pkgs.gnused pkgs.gnugrep pkgs.coreutils ];
+    scriptArgs = "%i";
+    script = ''
+      section=$1
+      case $section in ""|*[!0-9]*) echo "section must be a number, got '$section'" >&2; exit 2;; esac
+      tok=$(sed -n 's/.*PlexOnlineToken="\([^"]*\)".*/\1/p' ${lib.escapeShellArg "${dataDir}/Plex Media Server/Preferences.xml"})
+      [ -n "$tok" ] || { echo "no PlexOnlineToken in Preferences.xml" >&2; exit 1; }
+      hdr=$(mktemp); trap 'rm -f "$hdr"' EXIT
+      printf 'X-Plex-Token: %s\n' "$tok" > "$hdr"
+      base=http://127.0.0.1:32400
+      call() { curl -sS -f -o /dev/null -w "%{http_code} $1 $2\n" -X "$1" -H @"$hdr" "$base$2"; }
+      call GET "/library/sections/$section/refresh"
+      sleep 5
+      for _ in $(seq 1 120); do
+        curl -sS -H @"$hdr" "$base/library/sections" | grep "key=\"$section\"" | grep -q 'refreshing="1"' || break
+        sleep 5
+      done
+      call PUT "/library/sections/$section/emptyTrash"
+      echo "section $section rescanned, trash emptied"
+    '';
+    serviceConfig = {
+      Type = "oneshot";
+      User = "plex";
+      Group = "plex";
+      PrivateTmp = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      NoNewPrivileges = true;
+      TimeoutStartSec = "15min";
+    };
+  };
+
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" &&
+          subject.user == "myers" &&
+          action.lookup("verb") == "start" &&
+          /^plex-refresh@[0-9]+\.service$/.test(action.lookup("unit"))) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
+
   assertions = [
     {
       assertion = pkgs.stdenv.hostPlatform.system == "x86_64-linux";
